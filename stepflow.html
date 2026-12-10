@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StepFlow / Мягкий ритм — Адаптивный трекер привычек</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Органичная типографика: Fraunces для заголовков + Plus Jakarta Sans для интерфейса -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-paper: #F6F3EC;
+            --bg-card: rgba(253, 251, 247, 0.84);
+            --text-primary: #2C332B;
+            --text-secondary: #687065;
+            --accent-olive: #4A6B53;
+            --accent-terracotta: #C87D55;
+            --accent-sand: #D8C7A8;
+            --accent-mist: #8FA8B2;
+            --zen-ease: cubic-bezier(0.22, 1, 0.36, 1);
+            --bouncy-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-paper);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            transition: background-color 1.2s var(--zen-ease), color 0.8s var(--zen-ease);
+        }
+
+        body[data-energy="high"] {
+            --bg-paper: #F2F5EE;
+            --bg-card: rgba(251, 253, 249, 0.86);
+        }
+        body[data-energy="normal"] {
+            --bg-paper: #F6F3EC;
+            --bg-card: rgba(253, 251, 247, 0.84);
+        }
+        body[data-energy="low"] {
+            --bg-paper: #F7EFE7;
+            --bg-card: rgba(254, 249, 244, 0.88);
+        }
+
+        .font-serif {
+            font-family: 'Fraunces', Georgia, serif;
+        }
+
+        #nature-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .zen-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(164, 152, 132, 0.24);
+            box-shadow: 0 12px 34px -12px rgba(58, 54, 46, 0.08), 0 2px 6px -1px rgba(58, 54, 46, 0.03);
+            transition: transform 0.45s var(--zen-ease), box-shadow 0.45s var(--zen-ease), background-color 0.9s var(--zen-ease), border-color 0.7s var(--zen-ease);
+        }
+
+        .zen-card:hover {
+            box-shadow: 0 18px 40px -14px rgba(58, 54, 46, 0.12), 0 4px 10px -2px rgba(58, 54, 46, 0.04);
+        }
+
+        .spring-btn {
+            transition: transform 0.4s var(--bouncy-ease), background-color 0.45s var(--zen-ease), border-color 0.45s var(--zen-ease), color 0.35s ease, box-shadow 0.45s var(--zen-ease);
+        }
+        .spring-btn:hover {
+            transform: translateY(-2px);
+        }
+        .spring-btn:active {
+            transform: scale(0.95);
+        }
+
+        .morph-text {
+            transition: opacity 0.35s var(--zen-ease), transform 0.45s var(--zen-ease), color 0.5s ease;
+        }
+        .morph-out {
+            opacity: 0;
+            transform: translateY(5px);
+        }
+
+        .habit-completed {
+            background: rgba(235, 241, 234, 0.72) !important;
+            border-color: rgba(74, 107, 83, 0.32) !important;
+        }
+        .habit-completed-micro {
+            background: rgba(248, 237, 226, 0.76) !important;
+            border-color: rgba(200, 125, 85, 0.34) !important;
+        }
+
+        .check-orb {
+            transition: transform 0.5s var(--bouncy-ease), background-color 0.5s var(--zen-ease), border-color 0.5s var(--zen-ease), box-shadow 0.5s var(--zen-ease);
+        }
+        .check-orb:hover {
+            transform: scale(1.08);
+        }
+        .check-orb:active {
+            transform: scale(0.9);
+        }
+
+        .sprout-leaf {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            transition: transform 0.8s var(--bouncy-ease), opacity 0.6s var(--zen-ease);
+        }
+
+        @keyframes gentleSway {
+            0%, 100% { transform: rotate(-2deg); }
+            50% { transform: rotate(2.5deg); }
+        }
+        .sway-slow {
+            transform-origin: 50% 90%;
+            animation: gentleSway 6s ease-in-out infinite;
+        }
+
+        @keyframes breathRingPulse {
+            0%, 100% {
+                transform: scale(0.86);
+                box-shadow: 0 0 0 0 rgba(74, 107, 83, 0.16);
+            }
+            45% {
+                transform: scale(1.08);
+                box-shadow: 0 0 0 18px rgba(74, 107, 83, 0.04);
+            }
+        }
+
+        .breath-circle-animate {
+            animation: breathRingPulse 10s ease-in-out infinite;
+        }
+
+        .recovery-panel-enter {
+            animation: panelSlideIn 0.65s var(--zen-ease) forwards;
+        }
+
+        @keyframes panelSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes focusHalo {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(74, 107, 83, 0.25); }
+            50% { box-shadow: 0 0 0 10px rgba(74, 107, 83, 0); }
+        }
+        .focus-ring-active {
+            animation: focusHalo 2.8s ease-in-out infinite;
+        }
+
+        .xp-bar-fill {
+            transition: width 0.85s var(--zen-ease);
+        }
+
+        .tab-pill-active {
+            background-color: #4A6B53;
+            color: #FDFBF7;
+            box-shadow: 0 4px 12px -2px rgba(74, 107, 83, 0.28);
+        }
+    </style>
+</head>
+<body data-energy="normal" class="min-h-screen antialiased selection:bg-[#4A6B53]/20 selection:text-[#2C332B]">
+
+    <!-- Живой фон природы: акварельные пятна, пылинки света и органические лепестки -->
+    <canvas id="nature-canvas"></canvas>
+
+    <!-- Верхняя навигационная панель -->
+    <header class="relative z-10 sticky top-0 backdrop-blur-md bg-[#F6F3EC]/75 border-b border-[#A49884]/20 transition-colors duration-700">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- Логотип с живым SVG-ростком -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-[#E8EFE9] border border-[#4A6B53]/20 flex items-center justify-center shadow-xs">
+                    <svg id="sprout-svg" class="w-7 h-7 sway-slow" viewBox="0 0 36 36" fill="none">
+                        <path d="M9 29C13 27.5 23 27.5 27 29" stroke="#8C7A62" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M18 28C18 22 17.5 16 18 10" stroke="#4A6B53" stroke-width="2.4" stroke-linecap="round"/>
+                        <path id="leaf-left" class="sprout-leaf" d="M18 21C13 21 9.5 18 10 14.5C13.5 14 17.5 16.5 18 21Z" fill="#5E8568"/>
+                        <path id="leaf-right" class="sprout-leaf" d="M18 17.5C23 17.5 26.5 14.5 26 11C22.5 10.5 18.5 13 18 17.5Z" fill="#4A6B53"/>
+                        <circle id="leaf-bud" class="sprout-leaf" cx="18" cy="9" r="3" fill="#C87D55" style="transform: scale(0); opacity: 0;"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-serif font-bold text-xl tracking-tight text-[#2C332B]">StepFlow</span>
+                    <span class="hidden sm:inline-block text-xs text-[#687065] ml-2 font-medium">Мягкий ритм</span>
+                </div>
+            </div>
+
+            <!-- Переключатель звука и кнопка добавления привычки -->
+            <div class="flex items-center gap-2 sm:gap-2.5">
+                <button type="button" onclick="toggleAmbientDrawer()" id="ambient-header-btn" title="Расслабляющие мелодии и звуки природы"
+                    class="spring-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border border-[#4A6B53]/30 bg-[#E8EFE9]/90 text-[#2E4A36] text-xs font-semibold hover:bg-[#DCE8DE] cursor-pointer">
+                    <span>🎧</span>
+                    <span id="ambient-header-label">Мелодии</span>
+                </button>
+
+                <button type="button" id="sound-toggle-btn" onclick="toggleSound()" title="Звуковой отклик"
+                    class="spring-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border border-[#A49884]/30 bg-[#FDFBF7]/80 text-[#4A5348] text-xs font-medium hover:bg-[#EFECE3] cursor-pointer">
+                    <span id="sound-icon">🔔</span>
+                    <span id="sound-label" class="hidden sm:inline">Звук вкл</span>
+                </button>
+
+                <button type="button" onclick="openModal()"
+                    class="spring-btn inline-flex items-center gap-1.5 bg-[#4A6B53] hover:bg-[#3E5B46] text-[#FDFBF7] text-sm font-medium px-3.5 sm:px-4 py-2 rounded-2xl shadow-sm cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Новая привычка</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контейнер -->
+    <main class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- Постоянная панель расслабляющих мелодий и атмосферы -->
+        <section id="ambient-sound-deck" class="zen-card rounded-3xl p-4 sm:p-5 border border-[#4A6B53]/25">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🎧</span>
+                    <div>
+                        <h2 class="font-serif font-bold text-base sm:text-lg text-[#2C332B] leading-tight">
+                            Расслабляющие мелодии и звуки природы
+                        </h2>
+                        <p class="text-xs text-[#687065]">
+                            Включаются в один клик — для спокойного фокуса или отдыха
+                        </p>
+                    </div>
+                </div>
+                <span id="ambient-now-playing" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#EFECE3] text-[#5C6459]">
+                    Сейчас: Тишина
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="Фоновые звуки и мелодии">
+                <button type="button" onclick="setAmbientSound('none')" id="ambient-btn-none"
+                    class="spring-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#4A6B53] text-[#FDFBF7] cursor-pointer">
+                    🔇 Тишина
+                </button>
+                <button type="button" onclick="setAmbientSound('piano')" id="ambient-btn-piano"
+                    class="spring-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white/85 hover:bg-[#E5EFE7] text-[#4A5348] border border-[#A49884]/30 cursor-pointer">
+                    🎹 Эмбиент-пианино
+                </button>
+                <button type="button" onclick="setAmbientSound('bowl')" id="ambient-btn-bowl"
+                    class="spring-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white/85 hover:bg-[#E5EFE7] text-[#4A5348] border border-[#A49884]/30 cursor-pointer">
+                    🎶 Тибетская чаша
+                </button>
+                <button type="button" onclick="setAmbientSound('rain')" id="ambient-btn-rain"
+                    class="spring-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white/85 hover:bg-[#E5EFE7] text-[#4A5348] border border-[#A49884]/30 cursor-pointer">
+                    🌧️ Тихий дождь
+                </button>
+                <button type="button" onclick="setAmbientSound('ocean')" id="ambient-btn-ocean"
+                    class="spring-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white/85 hover:bg-[#E5EFE7] text-[#4A5348] border border-[#A49884]/30 cursor-pointer">
+                    🌊 Морской прибой
+                </button>
+                <button type="button" onclick="setAmbientSound('fire')" id="ambient-btn-fire"
+                    class="spring-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white/85 hover:bg-[#E5EFE7] text-[#4A5348] border border-[#A49884]/30 cursor-pointer">
+                    🔥 Треск костра
+                </button>
+                <button type="button" onclick="setAmbientSound('wind')" id="ambient-btn-wind"
+                    class="spring-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white/85 hover:bg-[#E5EFE7] text-[#4A5348] border border-[#A49884]/30 cursor-pointer">
+                    🍃 Ветер в бамбуке
+                </button>
+                <button type="button" onclick="setAmbientSound('night')" id="ambient-btn-night"
+                    class="spring-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white/85 hover:bg-[#E5EFE7] text-[#4A5348] border border-[#A49884]/30 cursor-pointer">
+                    🌙 Ночной лес
+                </button>
+            </div>
+        </section>
+
+        <!-- Блок ранга и прогресса в лиге -->
+        <section class="zen-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div id="rank-emblem" class="w-12 h-12 rounded-2xl bg-[#E8EFE9] border border-[#4A6B53]/25 flex items-center justify-center text-2xl shrink-0 shadow-xs">
+                    🎋
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="rank-title" class="font-serif font-bold text-lg text-[#2C332B]">Ранг: Бамбук</span>
+                        <span id="rank-league-pos" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EFECE3] text-[#4A5348]">
+                            3-е место в лиге
+                        </span>
+                    </div>
+                    <p id="rank-subtitle" class="text-xs text-[#687065] mt-0.5">
+                        Устойчивый ритм без надрыва • До ранга «Молодой дуб» осталось 130 XP
+                    </p>
+                </div>
+            </div>
+
+            <div class="w-full sm:w-48 shrink-0 space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-semibold text-[#4A5348]">
+                    <span id="xp-current-label">320 XP</span>
+                    <span id="xp-next-label" class="text-[#7A8277]">450 XP</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-[#E9E3D7] overflow-hidden p-0.5">
+                    <div id="xp-progress-bar" class="xp-bar-fill h-full rounded-full bg-gradient-to-r from-[#4A6B53] to-[#C87D55]" style="width: 65%;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Активный таймер фокуса с генератором звуков природы -->
+        <section id="focus-timer-banner" class="hidden recovery-panel-enter zen-card rounded-3xl p-4 sm:p-5 border border-[#4A6B53]/35 bg-gradient-to-r from-[#EBF2EC]/95 to-[#F9F5EC]/95">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="relative w-14 h-14 flex items-center justify-center shrink-0 focus-ring-active rounded-full bg-white/80">
+                        <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                            <circle cx="28" cy="28" r="23" stroke="#DCE5DD" stroke-width="4" fill="none"/>
+                            <circle id="focus-timer-ring" cx="28" cy="28" r="23" stroke="#4A6B53" stroke-width="4" stroke-linecap="round" fill="none"
+                                stroke-dasharray="144.51" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.5s linear;"/>
+                        </svg>
+                        <span id="focus-timer-emoji" class="absolute text-lg">🧘</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#3D5E46] bg-[#DCE8DE] px-2 py-0.5 rounded-full">
+                                В потоке
+                            </span>
+                            <span id="focus-timer-mode-badge" class="text-[11px] font-medium text-[#687065]">
+                                Полная сессия
+                            </span>
+                        </div>
+                        <h3 id="focus-timer-title" class="font-serif font-bold text-lg text-[#2C332B] mt-0.5 leading-snug">
+                            Утренняя разминка
+                        </h3>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-[#A49884]/20">
+                    <span id="focus-timer-display" class="font-serif font-bold text-2xl sm:text-3xl text-[#2C332B] tabular-nums mr-1">
+                        25:00
+                    </span>
+
+                    <button type="button" onclick="toggleTimerSpeed()" id="timer-speed-btn" title="Ускорить таймер для быстрой проверки"
+                        class="spring-btn px-2.5 py-2 rounded-xl border border-[#A49884]/35 bg-white/80 hover:bg-[#EFECE3] text-xs font-bold text-[#4A5348] cursor-pointer">
+                        1x
+                    </button>
+
+                    <button type="button" onclick="togglePauseFocusTimer()" id="timer-pause-btn"
+                        class="spring-btn px-3 py-2 rounded-xl bg-[#4A6B53] hover:bg-[#3E5B46] text-[#FDFBF7] text-xs font-semibold cursor-pointer">
+                        Пауза
+                    </button>
+
+                    <button type="button" onclick="cancelFocusTimer()" title="Отменить таймер"
+                        class="spring-btn w-8 h-8 rounded-xl bg-white/75 hover:bg-[#F7E6D8] border border-[#A49884]/30 text-[#687065] hover:text-[#9E5632] flex items-center justify-center cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Переключатель вкладок: Мои привычки / Общий лес / Рейтинг -->
+        <div class="zen-card rounded-2xl p-1.5 grid grid-cols-3 gap-1.5" role="tablist" aria-label="Разделы приложения">
+            <button type="button" role="tab" id="tab-btn-habits" onclick="switchMainTab('habits')" aria-selected="true"
+                class="spring-btn tab-pill-active py-2.5 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>🌿</span>
+                <span>Привычки</span>
+            </button>
+            <button type="button" role="tab" id="tab-btn-forest" onclick="switchMainTab('forest')" aria-selected="false"
+                class="spring-btn py-2.5 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold text-[#5C6459] hover:bg-[#EFECE3]/70 flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>🌲</span>
+                <span>Общий лес</span>
+                <span id="forest-tab-badge" class="hidden sm:inline text-[11px] px-2 py-0.5 rounded-full bg-[#E8EFE9] text-[#3D5E46]">68%</span>
+            </button>
+            <button type="button" role="tab" id="tab-btn-league" onclick="switchMainTab('league')" aria-selected="false"
+                class="spring-btn py-2.5 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold text-[#5C6459] hover:bg-[#EFECE3]/70 flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>🏆</span>
+                <span>Рейтинг</span>
+                <span id="league-online-count" class="hidden md:inline text-[11px] px-2 py-0.5 rounded-full bg-[#E8EFE9] text-[#3D5E46]">6</span>
+            </button>
+        </div>
+
+        <!-- ВКЛАДКА 1: Личный трекер привычек -->
+        <div id="view-habits" class="space-y-6">
+
+            <!-- Карточка чек-ина энергии -->
+            <section class="zen-card rounded-3xl p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                    <div>
+                        <h1 class="font-serif font-bold text-2xl sm:text-[26px] text-[#2C332B] leading-tight">
+                            Какой у вас сегодня ритм?
+                        </h1>
+                        <p class="text-sm text-[#687065] mt-1">
+                            Пространство мягко подстроится под ваш текущий запас сил
+                        </p>
+                    </div>
+                    <span id="today-date" class="text-xs font-medium text-[#687065] bg-[#EFECE3]/90 px-3.5 py-1.5 rounded-full self-start sm:self-center"></span>
+                </div>
+
+                <!-- 3 кнопки уровня энергии -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" role="group" aria-label="Уровень энергии">
+                    <button type="button" onclick="setEnergyLevel('high')" id="btn-energy-high"
+                        class="spring-btn flex items-center justify-between sm:justify-start gap-3 p-3.5 rounded-2xl border text-left cursor-pointer">
+                        <span class="text-2xl">🌿</span>
+                        <div>
+                            <div class="font-semibold text-sm text-[#2C332B]">Бодрый</div>
+                            <div class="text-xs text-[#687065]">Полный поток (100%)</div>
+                        </div>
+                    </button>
+
+                    <button type="button" onclick="setEnergyLevel('normal')" id="btn-energy-normal"
+                        class="spring-btn flex items-center justify-between sm:justify-start gap-3 p-3.5 rounded-2xl border text-left cursor-pointer">
+                        <span class="text-2xl">☀️</span>
+                        <div>
+                            <div class="font-semibold text-sm text-[#2C332B]">Нормально</div>
+                            <div class="text-xs text-[#687065]">Спокойный темп</div>
+                        </div>
+                    </button>
+
+                    <button type="button" onclick="setEnergyLevel('low')" id="btn-energy-low"
+                        class="spring-btn flex items-center justify-between sm:justify-start gap-3 p-3.5 rounded-2xl border text-left cursor-pointer">
+                        <span class="text-2xl">🍂</span>
+                        <div>
+                            <div class="font-semibold text-sm text-[#2C332B]">Выжат</div>
+                            <div class="text-xs text-[#687065]">Бережный минимум</div>
+                        </div>
+                    </button>
+                </div>
+
+                <div id="energy-banner" class="mt-4 px-4 py-3.5 rounded-2xl text-sm flex items-center gap-3 transition-all duration-700"></div>
+            </section>
+
+            <!-- Панель мягкой паузы восстановления с дыханием -->
+            <section id="recovery-pause-card" class="hidden recovery-panel-enter zen-card rounded-3xl p-5 sm:p-6 border border-[#4A6B53]/30 bg-gradient-to-br from-[#F2F6F1]/95 to-[#FAF5EC]/95">
+                <div class="flex flex-col sm:flex-row items-center gap-5">
+                    <div class="relative flex items-center justify-center w-28 h-28 shrink-0">
+                        <div class="breath-circle-animate w-24 h-24 rounded-full bg-gradient-to-tr from-[#4A6B53]/25 to-[#8FA8B2]/25 border border-[#4A6B53]/35 flex flex-col items-center justify-center text-center p-2">
+                            <span id="breath-phase-label" class="font-serif font-semibold text-xs text-[#2C332B] leading-tight">Вдох...</span>
+                            <span id="recovery-timer-text" class="text-[11px] font-medium text-[#5C6459] mt-0.5 tabular-nums">01:00</span>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 text-center sm:text-left space-y-2">
+                        <div class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#E4ECE5] text-[#3D5E46]">
+                            <span>🍃</span>
+                            <span id="recovery-source-label">Задача закрыта • Пауза восстановления</span>
+                        </div>
+                        <h3 class="font-serif font-bold text-xl text-[#2C332B] leading-snug">
+                            Выдохните и дайте мозгу 60 секунд тишины
+                        </h3>
+                        <p id="recovery-tip-text" class="text-xs sm:text-sm text-[#5C6459] leading-relaxed">
+                            Отведите взгляд от экрана, расслабьте плечи и сделайте 3 спокойных вдоха перед следующим шагом.
+                        </p>
+
+                        <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                            <div class="inline-flex rounded-xl bg-[#EFECE3]/90 p-0.5 border border-[#A49884]/25">
+                                <button type="button" onclick="setRecoveryDuration(60)" id="rec-dur-60"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#4A6B53] text-[#FDFBF7] transition-colors cursor-pointer">
+                                    1 мин
+                                </button>
+                                <button type="button" onclick="setRecoveryDuration(180)" id="rec-dur-180"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-medium text-[#5C6459] hover:text-[#2C332B] transition-colors cursor-pointer">
+                                    3 мин
+                                </button>
+                            </div>
+
+                            <button type="button" onclick="finishRecoveryEarly()"
+                                class="spring-btn px-3.5 py-1.5 rounded-xl bg-[#FDFBF7] hover:bg-[#E8EFE9] border border-[#4A6B53]/30 text-xs font-semibold text-[#3D5E46] cursor-pointer">
+                                Я отдохнул, к следующей →
+                            </button>
+
+                            <button type="button" onclick="dismissRecovery()" title="Скрыть паузу"
+                                class="text-xs text-[#7A8277] hover:text-[#2C332B] px-2 py-1 cursor-pointer">
+                                Закрыть
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Секция привычек на сегодня -->
+            <section class="space-y-3.5">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="font-serif font-bold text-xl text-[#2C332B]">
+                        Привычки на сегодня
+                    </h2>
+                    <span id="progress-counter" class="text-xs font-semibold text-[#4A6B53] bg-[#E8EFE9] px-3 py-1 rounded-full border border-[#4A6B53]/15">
+                        0 из 3 закрыто
+                    </span>
+                </div>
+
+                <div id="habits-list" class="space-y-3.5"></div>
+            </section>
+
+            <!-- Секция недельного ритма и заморозки выходного -->
+            <section class="zen-card rounded-3xl p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="font-serif font-bold text-xl text-[#2C332B]">Ритм за последние 7 дней</h2>
+                        <p class="text-xs text-[#687065] mt-1">
+                            Микро-шаг на 2 минуты и день отдыха берегут вашу серию так же, как полная тренировка
+                        </p>
+                    </div>
+
+                    <button type="button" id="freeze-btn" onclick="toggleWeekendFreeze()"
+                        class="spring-btn inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border text-xs font-semibold cursor-pointer">
+                        <span>🍵</span>
+                        <span id="freeze-btn-text">День тишины (заморозка)</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-7 gap-2 sm:gap-3 text-center" id="week-grid"></div>
+
+                <div class="mt-5 pt-4 border-t border-[#A49884]/20 flex flex-wrap items-center justify-between gap-3 text-xs text-[#687065]">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#4A6B53] inline-block"></span>
+                            <span>Полный поток (100%)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#C87D55] inline-block"></span>
+                            <span>Микро-шаг (2 мин)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#8FA8B2] inline-block"></span>
+                            <span>День тишины / заморозка</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="resetDemoProgress()" title="Сбросить сохранённый прогресс в браузере"
+                        class="text-[11px] text-[#7A8277] hover:text-[#9E5632] underline decoration-[#A49884]/60 underline-offset-4 cursor-pointer">
+                        Сбросить прогресс
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- ВКЛАДКА 2: Совместный челлендж «Общий лес» -->
+        <div id="view-forest" class="hidden space-y-5">
+            <section class="zen-card rounded-3xl p-5 sm:p-7 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-serif font-bold text-2xl sm:text-[26px] text-[#2C332B]">
+                                Командный челлендж «Общий лес»
+                            </h2>
+                            <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#E8EFE9] text-[#3D5E46]">
+                                День 5 из 7
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-[#687065] mt-1">
+                            Вместо гонки — общая роща на 4 друзей. Даже 2-минутный микро-шаг питает корни и не даёт деревьям засохнуть
+                        </p>
+                    </div>
+
+                    <button type="button" onclick="copyForestInviteLink()"
+                        class="spring-btn self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4A6B53] hover:bg-[#3E5B46] text-[#FDFBF7] text-xs font-semibold shadow-xs cursor-pointer">
+                        <span>🔗</span>
+                        <span>Пригласить друга</span>
+                    </button>
+                </div>
+
+                <!-- Интерактивная SVG-иллюстрация общей рощи -->
+                <div class="rounded-3xl bg-gradient-to-b from-[#EDF3EC] to-[#E3ECE2] border border-[#4A6B53]/25 p-4 sm:p-6 relative overflow-hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span id="forest-stage-title" class="font-serif font-bold text-lg sm:text-xl text-[#2C332B]">
+                            🌲 Стадия 3: Молодая кедровая роща
+                        </span>
+                        <span id="forest-points-badge" class="text-xs sm:text-sm font-bold text-[#3D5E46] bg-white/80 px-3 py-1 rounded-full border border-[#4A6B53]/20 tabular-nums">
+                            340 / 500 капель росы
+                        </span>
+                    </div>
+
+                    <div class="w-full h-40 sm:h-48 flex items-end justify-center">
+                        <svg id="shared-forest-svg" class="w-full h-full max-w-lg" viewBox="0 0 420 160" fill="none">
+                            <path d="M0 140 Q105 112 210 135 T420 132 L420 160 L0 160 Z" fill="#C9DEC9" opacity="0.65"/>
+                            <path d="M0 148 Q140 126 280 144 T420 142 L420 160 L0 160 Z" fill="#9BBF9E"/>
+
+                            <g id="forest-tree-1" style="transform-origin: 70px 142px; transition: transform 0.8s var(--bouncy-ease), opacity 0.6s ease;">
+                                <rect x="66" y="102" width="8" height="40" rx="3" fill="#7D6852"/>
+                                <circle cx="70" cy="92" r="22" fill="#4A6B53"/>
+                                <circle cx="57" cy="100" r="15" fill="#5D8267"/>
+                                <circle cx="83" cy="100" r="15" fill="#3E5C46"/>
+                            </g>
+
+                            <g id="forest-tree-2" style="transform-origin: 140px 140px; transition: transform 0.8s var(--bouncy-ease), opacity 0.6s ease;">
+                                <rect x="136" y="88" width="8" height="52" rx="3" fill="#7D6852"/>
+                                <polygon points="140,44 114,96 166,96" fill="#3E5C46"/>
+                                <polygon points="140,62 110,114 170,114" fill="#4A6B53"/>
+                            </g>
+
+                            <g id="forest-tree-3" style="transform-origin: 210px 142px; transition: transform 0.8s var(--bouncy-ease), opacity 0.6s ease;">
+                                <rect x="204" y="80" width="12" height="62" rx="4" fill="#6E5A45"/>
+                                <circle cx="210" cy="66" r="30" fill="#4A6B53"/>
+                                <circle cx="188" cy="78" r="21" fill="#638A6E"/>
+                                <circle cx="232" cy="78" r="21" fill="#3D5B45"/>
+                                <circle cx="210" cy="48" r="19" fill="#749C7F"/>
+                            </g>
+
+                            <g id="forest-tree-4" style="transform-origin: 285px 140px; transition: transform 0.8s var(--bouncy-ease), opacity 0.6s ease;">
+                                <rect x="281" y="92" width="8" height="48" rx="3" fill="#7D6852"/>
+                                <polygon points="285,50 261,98 309,98" fill="#4A6B53"/>
+                                <polygon points="285,68 257,114 313,114" fill="#5D8267"/>
+                            </g>
+
+                            <g id="forest-tree-5" style="transform-origin: 352px 142px; transition: transform 0.8s var(--bouncy-ease), opacity 0.6s ease;">
+                                <rect x="348" y="100" width="8" height="42" rx="3" fill="#7D6852"/>
+                                <circle cx="352" cy="88" r="21" fill="#C87D55"/>
+                                <circle cx="339" cy="96" r="14" fill="#D9946F"/>
+                                <circle cx="365" cy="96" r="14" fill="#B56B45"/>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <div class="mt-2 space-y-1.5">
+                        <div class="w-full h-3 rounded-full bg-white/80 overflow-hidden p-0.5 border border-[#4A6B53]/20">
+                            <div id="forest-progress-bar" class="xp-bar-fill h-full rounded-full bg-gradient-to-r from-[#4A6B53] via-[#689674] to-[#C87D55]" style="width: 68%;"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-[#4A5348]">
+                            <span>Каждый ваш шаг добавляет +15 или +30 капель в общий лес</span>
+                            <span id="forest-percent-label" class="font-bold">68%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-[#687065]">
+                            Хранители этой рощи (4 участника)
+                        </h3>
+                        <span class="text-xs text-[#4A6B53] font-medium">Награда: +100 XP и значок «Хранитель леса»</span>
+                    </div>
+                    <div id="forest-members-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ВКЛАДКА 3: Лига ритма (живой рейтинг и поддержка участников) -->
+        <div id="view-league" class="hidden space-y-5">
+            <section class="zen-card rounded-3xl p-5 sm:p-7 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-serif font-bold text-2xl sm:text-[26px] text-[#2C332B]">
+                                Лига мягкого ритма
+                            </h2>
+                            <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#E8EFE9] text-[#3D5E46]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#4A6B53] animate-ping"></span>
+                                Живой поток
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-[#687065] mt-1">
+                            Здесь соревнуются не в выгорании, а в регулярности: 2-минутный микро-шаг тоже приносит XP и бережёт место в лиге
+                        </p>
+                    </div>
+
+                    <button type="button" onclick="simulateCommunityTick(true)"
+                        class="spring-btn self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#A49884]/35 bg-[#FDFBF7] hover:bg-[#EFECE3] text-xs font-semibold text-[#4A5348] cursor-pointer">
+                        <span>🔄</span>
+                        <span>Обновить пульс лиги</span>
+                    </button>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-[#EFECE3]/75 border border-[#A49884]/25 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5348]">
+                    <span>🌱 0 XP • 🌿 120 XP • 🎋 260 XP • 🌳 450 XP • 🏔 700 XP</span>
+                    <span class="font-semibold text-[#3D5E46]">До конца недели: 2 дня</span>
+                </div>
+
+                <div id="leaderboard-list" class="space-y-2.5"></div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Модальное окно добавления новой привычки -->
+    <div id="habit-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#2C332B]/35 backdrop-blur-xs transition-opacity duration-300">
+        <div class="zen-card bg-[#FDFBF7] rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-[#A49884]/30">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="font-serif font-bold text-xl text-[#2C332B]">Посадить новую привычку</h3>
+                <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#EFECE3] text-[#687065] hover:text-[#2C332B] flex items-center justify-center cursor-pointer transition-colors">
+                    ✕
+                </button>
+            </div>
+
+            <form onsubmit="addNewHabit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-[#4A5348] mb-1.5">Название привычки</label>
+                    <input type="text" id="input-title" required placeholder="Например: Английский язык"
+                        class="w-full px-4 py-2.5 rounded-2xl bg-[#F6F3EC] border border-[#A49884]/35 text-sm text-[#2C332B] placeholder-[#949B90] focus:outline-none focus:border-[#4A6B53] transition-colors">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-[#3D5E46] mb-1.5">🌿 Полный поток (100%)</label>
+                        <input type="text" id="input-full" required placeholder="Учить 20 новых слов"
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#EFF4EF] border border-[#4A6B53]/25 text-sm text-[#2C332B] placeholder-[#89998C] focus:outline-none focus:border-[#4A6B53]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-[#3D5E46] mb-1.5">⏱ Минут в фокусе</label>
+                        <input type="number" id="input-full-mins" min="5" max="120" value="20" required
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#EFF4EF] border border-[#4A6B53]/25 text-sm text-[#2C332B] focus:outline-none focus:border-[#4A6B53]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-[#9E5632] mb-1.5">🍂 Микро-шаг (2–5 мин)</label>
+                        <input type="text" id="input-micro" required placeholder="Повторить 3 слова"
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F9F1EA] border border-[#C87D55]/25 text-sm text-[#2C332B] placeholder-[#A88F7D] focus:outline-none focus:border-[#C87D55]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-[#9E5632] mb-1.5">⏱ Минут микро-шага</label>
+                        <input type="number" id="input-micro-mins" min="1" max="15" value="2" required
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F9F1EA] border border-[#C87D55]/25 text-sm text-[#2C332B] focus:outline-none focus:border-[#C87D55]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[#4A5348] mb-1.5">Символ</label>
+                    <div class="flex gap-2" id="emoji-selector">
+                        <button type="button" onclick="selectEmoji(this, '🌱')" class="emoji-opt w-10 h-10 rounded-2xl bg-[#E8EFE9] border-2 border-[#4A6B53] text-lg cursor-pointer">🌱</button>
+                        <button type="button" onclick="selectEmoji(this, '📖')" class="emoji-opt w-10 h-10 rounded-2xl bg-[#F6F3EC] border border-[#A49884]/30 text-lg cursor-pointer">📖</button>
+                        <button type="button" onclick="selectEmoji(this, '🧘')" class="emoji-opt w-10 h-10 rounded-2xl bg-[#F6F3EC] border border-[#A49884]/30 text-lg cursor-pointer">🧘</button>
+                        <button type="button" onclick="selectEmoji(this, '💧')" class="emoji-opt w-10 h-10 rounded-2xl bg-[#F6F3EC] border border-[#A49884]/30 text-lg cursor-pointer">💧</button>
+                        <button type="button" onclick="selectEmoji(this, '💻')" class="emoji-opt w-10 h-10 rounded-2xl bg-[#F6F3EC] border border-[#A49884]/30 text-lg cursor-pointer">💻</button>
+                    </div>
+                    <input type="hidden" id="selected-emoji" value="🌱">
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2.5">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-2xl text-sm font-medium text-[#687065] hover:bg-[#EFECE3] cursor-pointer transition-colors">
+                        Отмена
+                    </button>
+                    <button type="submit" class="spring-btn px-5 py-2.5 rounded-2xl text-sm font-semibold bg-[#4A6B53] hover:bg-[#3E5B46] text-[#FDFBF7] shadow-sm cursor-pointer">
+                        Посадить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Всплывающее Zen-уведомление -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-500 ease-out">
+        <div class="bg-[#2C332B]/95 backdrop-blur-md text-[#F6F3EC] px-5 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2.5 border border-[#A49884]/25">
+            <span id="toast-icon">🌿</span>
+            <span id="toast-text">Готово!</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. ЗВУКОВОЙ СИНТЕЗАТОР И ГЕНЕРАТОР ЗВУКОВ ПРИРОДЫ (Web Audio API)
+         * ============================================================================
+         */
+        class ZenAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.ambientNodes = [];
+                this.ambientTimers = [];
+                this.ambientGain = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playBambooClick(pitchMultiplier = 1.0) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                const baseFreq = 360 * pitchMultiplier;
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.42, now + 0.065);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.11, now + 0.006);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.08);
+            }
+
+            playKalimbaChime(mode = 'full') {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = mode === 'full' ? [523.25, 659.25, 783.99, 1046.50] : [440.00, 523.25, 659.25];
+
+                notes.forEach((freq, idx) => {
+                    const startTime = now + idx * 0.065;
+                    const osc = this.ctx.createOscillator();
+                    const overtone = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, startTime);
+
+                    overtone.type = 'triangle';
+                    overtone.frequency.setValueAtTime(freq * 2, startTime);
+
+                    const overtoneGain = this.ctx.createGain();
+                    overtoneGain.gain.setValueAtTime(0.025, startTime);
+                    overtoneGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.25);
+
+                    gain.gain.setValueAtTime(0.0001, startTime);
+                    gain.gain.linearRampToValueAtTime(0.12, startTime + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.85);
+
+                    osc.connect(gain);
+                    overtone.connect(overtoneGain);
+                    overtoneGain.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(startTime);
+                    overtone.start(startTime);
+                    osc.stop(startTime + 0.9);
+                    overtone.stop(startTime + 0.9);
+                });
+            }
+
+            playLevelUpFanfare() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const chord = [523.25, 659.25, 783.99, 987.77, 1046.50];
+                chord.forEach((freq, i) => {
+                    const start = now + i * 0.075;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.0001, start);
+                    gain.gain.linearRampToValueAtTime(0.11, start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.1);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 1.15);
+                });
+            }
+
+            playFreezeChord() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                [392.00, 493.88, 587.33].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.04);
+
+                    gain.gain.setValueAtTime(0.0001, now + i * 0.04);
+                    gain.gain.linearRampToValueAtTime(0.07, now + 0.12 + i * 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.04);
+                    osc.stop(now + 1.25);
+                });
+            }
+
+            playSoftTick() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(680, now);
+                osc.frequency.exponentialRampToValueAtTime(320, now + 0.025);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.028, now + 0.004);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.035);
+            }
+
+            startAmbient(type) {
+                this.stopAmbient();
+                if (!type || type === 'none' || !this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const masterGain = this.ctx.createGain();
+                masterGain.gain.setValueAtTime(0.0001, now);
+                masterGain.connect(this.ctx.destination);
+                this.ambientGain = masterGain;
+
+                // Вспомогательный генератор розового шума
+                const createNoiseSource = (crackleChance = 0) => {
+                    const bufferSize = this.ctx.sampleRate * 4;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                    for (let i = 0; i < bufferSize; i++) {
+                        const white = Math.random() * 2 - 1;
+                        b0 = 0.99886 * b0 + white * 0.0555179;
+                        b1 = 0.99332 * b1 + white * 0.0750759;
+                        b2 = 0.96900 * b2 + white * 0.1538520;
+                        b3 = 0.86650 * b3 + white * 0.3104856;
+                        b4 = 0.55000 * b4 + white * 0.5329522;
+                        b5 = -0.7616 * b5 - white * 0.0168980;
+                        let sample = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+                        if (crackleChance > 0 && Math.random() < crackleChance) {
+                            sample += (Math.random() * 2 - 1) * 0.42;
+                        }
+                        data[i] = sample;
+                        b6 = white * 0.115926;
+                    }
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = buffer;
+                    src.loop = true;
+                    src.start(now);
+                    this.ambientNodes.push(src);
+                    return src;
+                };
+
+                if (type === 'rain') {
+                    // 1. Тихий дождь
+                    const src = createNoiseSource();
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(950, now);
+                    filter.Q.setValueAtTime(0.65, now);
+                    src.connect(filter);
+                    filter.connect(masterGain);
+                    masterGain.gain.linearRampToValueAtTime(0.24, now + 1.2);
+                } else if (type === 'wind') {
+                    // 2. Ветер в бамбуке
+                    const src = createNoiseSource();
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(340, now);
+                    filter.Q.setValueAtTime(1.8, now);
+
+                    const lfo = this.ctx.createOscillator();
+                    const lfoGain = this.ctx.createGain();
+                    lfo.frequency.setValueAtTime(0.14, now);
+                    lfoGain.gain.setValueAtTime(150, now);
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(filter.frequency);
+                    lfo.start(now);
+                    this.ambientNodes.push(lfo);
+
+                    src.connect(filter);
+                    filter.connect(masterGain);
+                    masterGain.gain.linearRampToValueAtTime(0.32, now + 1.4);
+                } else if (type === 'ocean') {
+                    // 3. Морской прибой (ритмичные волны прилива)
+                    const src = createNoiseSource();
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(420, now);
+
+                    const waveGain = this.ctx.createGain();
+                    waveGain.gain.setValueAtTime(0.45, now);
+
+                    const waveLfo = this.ctx.createOscillator();
+                    const waveLfoDepth = this.ctx.createGain();
+                    waveLfo.type = 'sine';
+                    waveLfo.frequency.setValueAtTime(0.11, now); // ~9 сек на волну
+                    waveLfoDepth.gain.setValueAtTime(0.35, now);
+                    waveLfo.connect(waveLfoDepth);
+                    waveLfoDepth.connect(waveGain.gain);
+                    waveLfo.start(now);
+                    this.ambientNodes.push(waveLfo);
+
+                    src.connect(filter);
+                    filter.connect(waveGain);
+                    waveGain.connect(masterGain);
+                    masterGain.gain.linearRampToValueAtTime(0.38, now + 1.5);
+                } else if (type === 'fire') {
+                    // 4. Треск костра (тёплый гул + случайные искры)
+                    const src = createNoiseSource(0.00045);
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(620, now);
+                    filter.Q.setValueAtTime(0.5, now);
+                    src.connect(filter);
+                    filter.connect(masterGain);
+                    masterGain.gain.linearRampToValueAtTime(0.34, now + 1.0);
+                } else if (type === 'bowl') {
+                    // 5. Тибетская поющая чаша (глубокие обертоны)
+                    const freqs = [174.61, 349.23, 523.25];
+                    freqs.forEach((f, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const oscGain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(f, now);
+
+                        const shimmer = this.ctx.createOscillator();
+                        const shimmerGain = this.ctx.createGain();
+                        shimmer.frequency.setValueAtTime(0.18 + idx * 0.07, now);
+                        shimmerGain.gain.setValueAtTime(idx === 0 ? 0.14 : 0.04, now);
+                        shimmer.connect(shimmerGain);
+                        shimmerGain.connect(oscGain.gain);
+
+                        oscGain.gain.setValueAtTime(idx === 0 ? 0.22 : 0.07, now);
+                        osc.connect(oscGain);
+                        oscGain.connect(masterGain);
+
+                        osc.start(now);
+                        shimmer.start(now);
+                        this.ambientNodes.push(osc, shimmer);
+                    });
+                    masterGain.gain.linearRampToValueAtTime(0.28, now + 1.8);
+                } else if (type === 'piano') {
+                    // 6. Эмбиент-пианино (мягкие пентатонические ноты)
+                    const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+                    const playSoftNote = () => {
+                        if (!this.ctx || !this.ambientGain) return;
+                        const t = this.ctx.currentTime;
+                        const noteFreq = scale[Math.floor(Math.random() * scale.length)];
+                        const osc = this.ctx.createOscillator();
+                        const sub = this.ctx.createOscillator();
+                        const noteGain = this.ctx.createGain();
+
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(noteFreq, t);
+                        sub.type = 'triangle';
+                        sub.frequency.setValueAtTime(noteFreq * 0.5, t);
+
+                        const subGain = this.ctx.createGain();
+                        subGain.gain.setValueAtTime(0.08, t);
+
+                        noteGain.gain.setValueAtTime(0.0001, t);
+                        noteGain.gain.linearRampToValueAtTime(0.18, t + 0.18);
+                        noteGain.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+
+                        osc.connect(noteGain);
+                        sub.connect(subGain);
+                        subGain.connect(noteGain);
+                        noteGain.connect(masterGain);
+
+                        osc.start(t);
+                        sub.start(t);
+                        osc.stop(t + 3.7);
+                        sub.stop(t + 3.7);
+                    };
+
+                    masterGain.gain.linearRampToValueAtTime(0.55, now + 0.8);
+                    playSoftNote();
+                    const timer = setInterval(playSoftNote, 2900);
+                    this.ambientTimers.push(timer);
+                } else if (type === 'night') {
+                    // 7. Ночной лес (тихий ветерок + редкие мягкие трели сверчков)
+                    const src = createNoiseSource();
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(240, now);
+                    src.connect(filter);
+                    filter.connect(masterGain);
+
+                    const chirp = () => {
+                        if (!this.ctx || !this.ambientGain) return;
+                        const t = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const cGain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(2450 + Math.random() * 250, t);
+
+                        cGain.gain.setValueAtTime(0.0001, t);
+                        cGain.gain.linearRampToValueAtTime(0.035, t + 0.04);
+                        cGain.gain.linearRampToValueAtTime(0.005, t + 0.12);
+                        cGain.gain.linearRampToValueAtTime(0.03, t + 0.18);
+                        cGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+
+                        osc.connect(cGain);
+                        cGain.connect(masterGain);
+                        osc.start(t);
+                        osc.stop(t + 0.38);
+                    };
+
+                    masterGain.gain.linearRampToValueAtTime(0.28, now + 1.2);
+                    chirp();
+                    const timer = setInterval(chirp, 2400);
+                    this.ambientTimers.push(timer);
+                }
+            }
+
+            stopAmbient() {
+                this.ambientTimers.forEach(t => clearInterval(t));
+                this.ambientTimers = [];
+
+                this.ambientNodes.forEach(node => {
+                    try {
+                        node.stop();
+                        node.disconnect();
+                    } catch (e) {}
+                });
+                this.ambientNodes = [];
+
+                if (this.ambientGain) {
+                    try {
+                        this.ambientGain.disconnect();
+                    } catch (e) {}
+                    this.ambientGain = null;
+                }
+            }
+        }
+
+        const zenAudio = new ZenAudioEngine();
+
+        function toggleSound() {
+            zenAudio.enabled = !zenAudio.enabled;
+            const icon = document.getElementById('sound-icon');
+            const label = document.getElementById('sound-label');
+            if (zenAudio.enabled) {
+                icon.textContent = '🔔';
+                label.textContent = 'Звук вкл';
+                zenAudio.playBambooClick(1.15);
+                if (state.ambientSound !== 'none') {
+                    zenAudio.startAmbient(state.ambientSound);
+                }
+            } else {
+                icon.textContent = '🔕';
+                label.textContent = 'Без звука';
+                zenAudio.stopAmbient();
+            }
+            updateAmbientButtonsUI();
+            saveStateToStorage();
+        }
+
+        function toggleAmbientDrawer() {
+            const deck = document.getElementById('ambient-sound-deck');
+            if (!deck) return;
+            deck.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            deck.classList.add('ring-2', 'ring-[#4A6B53]/50');
+            setTimeout(() => deck.classList.remove('ring-2', 'ring-[#4A6B53]/50'), 1200);
+            zenAudio.playBambooClick(1.1);
+        }
+
+        /**
+         * ============================================================================
+         * 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ, LOCALSTORAGE И РАНГИ
+         * ============================================================================
+         */
+        const STORAGE_KEY = 'stepflow_zen_state_v2';
+
+        const RANKS = [
+            { title: 'Росток', icon: '🌱', minXp: 0 },
+            { title: 'Побег', icon: '🌿', minXp: 120 },
+            { title: 'Бамбук', icon: '🎋', minXp: 260 },
+            { title: 'Молодой дуб', icon: '🌳', minXp: 450 },
+            { title: 'Хранитель ритма', icon: '🏔', minXp: 700 }
+        ];
+
+        function getDefaultState() {
+            return {
+                activeTab: 'habits',
+                energyLevel: 'normal',
+                isFreezeToday: false,
+                ambientSound: 'none',
+                userXp: 320,
+                habits: [
+                    {
+                        id: 1,
+                        icon: '🧘',
+                        title: 'Утренняя разминка и спина',
+                        fullGoal: '25 минут йоги и растяжки',
+                        microGoal: 'Потянуться у окна 2 минуты',
+                        fullMinutes: 25,
+                        microMinutes: 2,
+                        streak: 6,
+                        useMicro: false,
+                        completedMode: null
+                    },
+                    {
+                        id: 2,
+                        icon: '📖',
+                        title: 'Чтение и конспект',
+                        fullGoal: 'Прочитать 20 страниц книги',
+                        microGoal: 'Прочитать всего 1 абзац',
+                        fullMinutes: 20,
+                        microMinutes: 2,
+                        streak: 12,
+                        useMicro: false,
+                        completedMode: null
+                    },
+                    {
+                        id: 3,
+                        icon: '💻',
+                        title: 'Практика программирования',
+                        fullGoal: 'Решить 2 задачи или писать код 30 мин',
+                        microGoal: 'Открыть редактор и написать 3 строки',
+                        fullMinutes: 30,
+                        microMinutes: 3,
+                        streak: 4,
+                        useMicro: false,
+                        completedMode: null
+                    }
+                ],
+                weekHistory: [
+                    { day: 'Пн', status: 'full', label: '100%' },
+                    { day: 'Вт', status: 'full', label: '100%' },
+                    { day: 'Ср', status: 'micro', label: 'Минимум' },
+                    { day: 'Чт', status: 'full', label: '100%' },
+                    { day: 'Пт', status: 'freeze', label: 'Тишина' },
+                    { day: 'Сб', status: 'micro', label: 'Минимум' },
+                    { day: 'Вс', status: 'pending', label: 'Сегодня', isToday: true }
+                ],
+                forestChallenge: {
+                    goalPoints: 500,
+                    members: [
+                        { id: 'u-me', name: 'Вы (Мой ритм)', avatar: '🌿', points: 110, modeLabel: '🌿 Полный поток', isUser: true },
+                        { id: 'p-1', name: 'Алия К.', avatar: '🪷', points: 95, modeLabel: '🌿 Полный поток', isUser: false },
+                        { id: 'p-2', name: 'Тимур Р.', avatar: '🍵', points: 75, modeLabel: '🍂 Микро-шаг', isUser: false },
+                        { id: 'p-3', name: 'Дана М.', avatar: '🌱', points: 60, modeLabel: '🌿 Полный поток', isUser: false }
+                    ]
+                },
+                participants: [
+                    { id: 'p-1', name: 'Алия К.', avatar: '🪷', xp: 485, streak: 19, statusKey: 'focus', statusText: '⏱ В фокусе (18 мин)', cheers: 14, cheeredByMe: false },
+                    { id: 'p-2', name: 'Тимур Р.', avatar: '🍵', xp: 390, streak: 14, statusKey: 'pause', statusText: '✨ На паузе дыхания', cheers: 9, cheeredByMe: false },
+                    { id: 'u-me', name: 'Вы (Мой ритм)', avatar: '🌿', xp: 320, streak: 7, statusKey: 'rhythm', statusText: '☀️ Спокойный темп', cheers: 6, isUser: true },
+                    { id: 'p-3', name: 'Дана М.', avatar: '🌱', xp: 295, streak: 11, statusKey: 'micro', statusText: '🍂 Бережёт силы (2 мин)', cheers: 11, cheeredByMe: false },
+                    { id: 'p-4', name: 'Арман С.', avatar: '🎋', xp: 240, streak: 8, statusKey: 'rhythm', statusText: '🌿 Закрыл утренний блок', cheers: 5, cheeredByMe: false },
+                    { id: 'p-5', name: 'Мадина Т.', avatar: '🕊️', xp: 175, streak: 5, statusKey: 'micro', statusText: '🍂 Режим выживания', cheers: 8, cheeredByMe: false }
+                ],
+                focusTimer: {
+                    habitId: null,
+                    totalSeconds: 0,
+                    remainingSeconds: 0,
+                    isRunning: false,
+                    speed: 1,
+                    intervalId: null
+                },
+                recovery: {
+                    active: false,
+                    duration: 60,
+                    remaining: 60,
+                    intervalId: null
+                }
+            };
+        }
+
+        let state = getDefaultState();
+
+        function saveStateToStorage() {
+            try {
+                const toSave = {
+                    energyLevel: state.energyLevel,
+                    isFreezeToday: state.isFreezeToday,
+                    ambientSound: state.ambientSound,
+                    userXp: state.userXp,
+                    habits: state.habits,
+                    weekHistory: state.weekHistory,
+                    forestChallenge: state.forestChallenge,
+                    participants: state.participants,
+                    soundEnabled: zenAudio.enabled
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+            } catch (e) {}
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed.energyLevel) state.energyLevel = parsed.energyLevel;
+                if (typeof parsed.isFreezeToday === 'boolean') state.isFreezeToday = parsed.isFreezeToday;
+                if (parsed.ambientSound) state.ambientSound = parsed.ambientSound;
+                if (typeof parsed.userXp === 'number') state.userXp = parsed.userXp;
+                if (Array.isArray(parsed.habits)) state.habits = parsed.habits;
+                if (Array.isArray(parsed.weekHistory)) state.weekHistory = parsed.weekHistory;
+                if (parsed.forestChallenge) state.forestChallenge = parsed.forestChallenge;
+                if (Array.isArray(parsed.participants)) state.participants = parsed.participants;
+                if (typeof parsed.soundEnabled === 'boolean') zenAudio.enabled = parsed.soundEnabled;
+            } catch (e) {}
+        }
+
+        function resetDemoProgress() {
+            zenAudio.stopAmbient();
+            if (state.focusTimer.intervalId) clearInterval(state.focusTimer.intervalId);
+            if (state.recovery.intervalId) clearInterval(state.recovery.intervalId);
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (e) {}
+            state = getDefaultState();
+            document.body.setAttribute('data-energy', state.energyLevel);
+            document.getElementById('focus-timer-banner').classList.add('hidden');
+            document.getElementById('recovery-pause-card').classList.add('hidden');
+            updateEnergyUI();
+            updateRankUI();
+            renderAllHabits();
+            renderWeekGrid();
+            renderSharedForest();
+            renderLeaderboard();
+            showToast('🌱', 'Прогресс сброшен к начальному состоянию');
+        }
+
+        function getRankInfo(xp) {
+            let current = RANKS[0];
+            let next = null;
+            for (let i = 0; i < RANKS.length; i++) {
+                if (xp >= RANKS[i].minXp) {
+                    current = RANKS[i];
+                    next = RANKS[i + 1] || null;
+                }
+            }
+            return { current, next };
+        }
+
+        function updateRankUI() {
+            const { current, next } = getRankInfo(state.userXp);
+            const me = state.participants.find(p => p.isUser);
+            if (me) me.xp = state.userXp;
+
+            const sorted = [...state.participants].sort((a, b) => b.xp - a.xp);
+            const place = sorted.findIndex(p => p.isUser) + 1;
+
+            document.getElementById('rank-emblem').textContent = current.icon;
+            document.getElementById('rank-title').textContent = `Ранг: ${current.title}`;
+            document.getElementById('rank-league-pos').textContent = `${place}-е место в лиге`;
+
+            const xpCurEl = document.getElementById('xp-current-label');
+            const xpNextEl = document.getElementById('xp-next-label');
+            const barEl = document.getElementById('xp-progress-bar');
+            const subEl = document.getElementById('rank-subtitle');
+
+            xpCurEl.textContent = `${state.userXp} XP`;
+            if (next) {
+                const range = next.minXp - current.minXp;
+                const progress = Math.min(100, Math.max(6, Math.round(((state.userXp - current.minXp) / range) * 100)));
+                xpNextEl.textContent = `${next.minXp} XP`;
+                barEl.style.width = `${progress}%`;
+                subEl.textContent = `Устойчивый ритм без надрыва • До ранга «${next.title}» осталось ${next.minXp - state.userXp} XP`;
+            } else {
+                xpNextEl.textContent = 'Максимум';
+                barEl.style.width = '100%';
+                subEl.textContent = 'Вы достигли вершины спокойного мастерства!';
+            }
+        }
+
+        function addXp(amount, reasonText) {
+            const prevRank = getRankInfo(state.userXp).current.title;
+            state.userXp = Math.max(0, state.userXp + amount);
+            const newRank = getRankInfo(state.userXp).current;
+
+            const forestMe = state.forestChallenge.members.find(m => m.isUser);
+            if (forestMe && amount > 0) {
+                forestMe.points += amount;
+                forestMe.modeLabel = amount >= 30 ? '🌿 Полный поток' : '🍂 Микро-шаг';
+                renderSharedForest();
+            }
+
+            updateRankUI();
+            if (state.activeTab === 'league') renderLeaderboard();
+
+            if (newRank.title !== prevRank && amount > 0) {
+                zenAudio.playLevelUpFanfare();
+                spawnPetalBurst(window.innerWidth / 2, 140, 'full');
+                showToast(newRank.icon, `Новый ранг: «${newRank.title}»! (+${amount} XP)`);
+            } else if (reasonText) {
+                showToast('✨', `${reasonText} (+${amount} XP)`);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 3. ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК И УРОВНЯ ЭНЕРГИИ
+         * ============================================================================
+         */
+        function switchMainTab(tabName) {
+            zenAudio.playBambooClick(1.05);
+            state.activeTab = tabName;
+
+            const tabs = ['habits', 'forest', 'league'];
+            tabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (!view || !btn) return;
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.classList.add('tab-pill-active');
+                    btn.classList.remove('text-[#5C6459]', 'hover:bg-[#EFECE3]/70');
+                    btn.setAttribute('aria-selected', 'true');
+                } else {
+                    view.classList.add('hidden');
+                    btn.classList.remove('tab-pill-active');
+                    btn.classList.add('text-[#5C6459]', 'hover:bg-[#EFECE3]/70');
+                    btn.setAttribute('aria-selected', 'false');
+                }
+            });
+
+            if (tabName === 'forest') renderSharedForest();
+            if (tabName === 'league') renderLeaderboard();
+        }
+
+        function setEnergyLevel(level) {
+            zenAudio.playBambooClick(level === 'high' ? 1.15 : level === 'low' ? 0.85 : 1.0);
+            state.energyLevel = level;
+            document.body.setAttribute('data-energy', level);
+
+            state.habits.forEach(h => {
+                if (h.completedMode === null) {
+                    h.useMicro = (level === 'low');
+                }
+            });
+
+            const me = state.participants.find(p => p.isUser);
+            if (me) {
+                if (level === 'high') me.statusText = '🌿 Полный поток (100%)';
+                else if (level === 'low') me.statusText = '🍂 Режим выживания (2 мин)';
+                else me.statusText = '☀️ Спокойный темп';
+            }
+
+            updateEnergyUI();
+            renderAllHabits();
+            saveStateToStorage();
+        }
+
+        function updateEnergyUI() {
+            const levels = ['high', 'normal', 'low'];
+            levels.forEach(lvl => {
+                const btn = document.getElementById(`btn-energy-${lvl}`);
+                if (!btn) return;
+                if (state.energyLevel === lvl) {
+                    btn.className = 'spring-btn flex items-center justify-between sm:justify-start gap-3 p-3.5 rounded-2xl border-2 border-[#4A6B53] bg-[#E8EFE9]/90 text-left shadow-xs cursor-pointer';
+                } else {
+                    btn.className = 'spring-btn flex items-center justify-between sm:justify-start gap-3 p-3.5 rounded-2xl border border-[#A49884]/30 bg-[#FDFBF7]/70 hover:bg-[#EFECE3]/70 text-left cursor-pointer';
+                }
+            });
+
+            const banner = document.getElementById('energy-banner');
+            if (state.energyLevel === 'high') {
+                banner.className = 'mt-4 px-4 py-3.5 rounded-2xl text-sm flex items-center gap-3 bg-[#E5EFE7] text-[#2E4A36] border border-[#4A6B53]/25';
+                banner.innerHTML = '<span class="text-lg">🌿</span><span>Отличный запас сил! Открыты полные цели — каждая закрытая привычка принесёт <strong>+30 XP</strong>.</span>';
+            } else if (state.energyLevel === 'low') {
+                banner.className = 'mt-4 px-4 py-3.5 rounded-2xl text-sm flex items-center gap-3 bg-[#F7E8DB] text-[#7D4223] border border-[#C87D55]/30';
+                banner.innerHTML = '<span class="text-lg">🍂</span><span>Бережный режим включён: все задачи автоматически упрощены до <strong>2-минутных микро-шагов</strong>. Серия не прервётся!</span>';
+            } else {
+                banner.className = 'mt-4 px-4 py-3.5 rounded-2xl text-sm flex items-center gap-3 bg-[#EFECE3] text-[#4A5348] border border-[#A49884]/25';
+                banner.innerHTML = '<span class="text-lg">☀️</span><span>Ровный темп. Вы можете выполнять полные цели или упрощать любую карточку в один клик.</span>';
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 3A. КАРТОЧКИ ПРИВЫЧЕК И ПАУЗА ВОССТАНОВЛЕНИЯ
+         * ============================================================================
+         */
+        function renderAllHabits() {
+            const list = document.getElementById('habits-list');
+            list.innerHTML = '';
+
+            state.habits.forEach(habit => {
+                const isDone = habit.completedMode !== null;
+                const isMicro = habit.completedMode ? habit.completedMode === 'micro' : habit.useMicro;
+                const goalText = isMicro ? habit.microGoal : habit.fullGoal;
+                const mins = isMicro ? habit.microMinutes : habit.fullMinutes;
+
+                let cardClass = 'zen-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+                if (isDone) {
+                    cardClass += isMicro ? ' habit-completed-micro' : ' habit-completed';
+                }
+
+                const checkBg = isDone
+                    ? (isMicro ? 'bg-[#C87D55] border-[#C87D55] text-white' : 'bg-[#4A6B53] border-[#4A6B53] text-white')
+                    : 'bg-white/90 border-[#A49884]/45 text-transparent hover:border-[#4A6B53]';
+
+                const card = document.createElement('div');
+                card.className = cardClass;
+                card.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
+                        <button type="button" onclick="toggleHabitComplete(${habit.id}, event)" aria-label="Отметить привычку"
+                            class="check-orb w-11 h-11 rounded-2xl border-2 flex items-center justify-center shrink-0 cursor-pointer ${checkBg}">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </button>
+
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-lg">${habit.icon}</span>
+                                <h3 class="font-semibold text-base text-[#2C332B] ${isDone ? 'line-through opacity-70' : ''}">
+                                    ${escapeHTML(habit.title)}
+                                </h3>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isMicro ? 'bg-[#F7E6D8] text-[#9E5632]' : 'bg-[#E5EFE7] text-[#3D5E46]'}">
+                                    ${isMicro ? '🍂 Микро-шаг' : '🌿 100%'}
+                                </span>
+                                <span class="text-xs font-semibold text-[#687065]">🔥 ${habit.streak} дн.</span>
+                            </div>
+
+                            <p class="morph-text text-sm text-[#5C6459] mt-1 ${isDone ? 'opacity-70' : ''}">
+                                ${escapeHTML(goalText)}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#A49884]/15">
+                        ${!isDone ? `
+                            <button type="button" onclick="toggleHabitDifficulty(${habit.id})"
+                                class="spring-btn px-3 py-1.5 rounded-xl text-xs font-medium border border-[#A49884]/30 bg-white/75 hover:bg-[#EFECE3] text-[#5C6459] cursor-pointer">
+                                ${isMicro ? 'Вернуть 100%' : 'Упростить до 2 мин'}
+                            </button>
+                            <button type="button" onclick="startFocusTimer(${habit.id})"
+                                class="spring-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#E8EFE9] hover:bg-[#DCE8DE] text-[#2E4A36] border border-[#4A6B53]/25 cursor-pointer">
+                                <span>⏱</span>
+                                <span>${String(mins).padStart(2, '0')}:00</span>
+                            </button>
+                        ` : `
+                            <span class="text-xs font-semibold px-3 py-1.5 rounded-xl ${isMicro ? 'text-[#9E5632] bg-[#F7E6D8]/70' : 'text-[#3D5E46] bg-[#E5EFE7]/80'}">
+                                ${isMicro ? 'Закрыто (+15 XP)' : 'Закрыто (+30 XP)'}
+                            </span>
+                        `}
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+
+            updateProgressAndSprout();
+        }
+
+        function toggleHabitDifficulty(habitId) {
+            const habit = state.habits.find(h => h.id === habitId);
+            if (!habit || habit.completedMode !== null) return;
+            habit.useMicro = !habit.useMicro;
+            zenAudio.playBambooClick(habit.useMicro ? 0.88 : 1.12);
+            renderAllHabits();
+            saveStateToStorage();
+        }
+
+        function toggleHabitComplete(habitId, event, fromTimer = false) {
+            const habit = state.habits.find(h => h.id === habitId);
+            if (!habit) return;
+
+            if (habit.completedMode === null) {
+                const mode = habit.useMicro ? 'micro' : 'full';
+                habit.completedMode = mode;
+                habit.streak += 1;
+
+                const baseXp = mode === 'full' ? 30 : 15;
+                const bonusXp = fromTimer ? 10 : 0;
+
+                zenAudio.playKalimbaChime(mode);
+                if (event && event.currentTarget) {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    spawnPetalBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, mode);
+                } else {
+                    spawnPetalBurst(window.innerWidth / 2, 240, mode);
+                }
+
+                addXp(baseXp + bonusXp, fromTimer ? `Сессия «${habit.title}» завершена!` : `Привычка «${habit.title}» закрыта`);
+                triggerRecoveryPause(habit.title);
+            } else {
+                const prevXp = habit.completedMode === 'full' ? 30 : 15;
+                habit.completedMode = null;
+                habit.streak = Math.max(0, habit.streak - 1);
+                zenAudio.playBambooClick(0.8);
+                addXp(-prevXp, '');
+            }
+
+            updateTodayHeatmap();
+            renderAllHabits();
+            renderWeekGrid();
+            saveStateToStorage();
+        }
+
+        function updateProgressAndSprout() {
+            const total = state.habits.length;
+            const done = state.habits.filter(h => h.completedMode !== null).length;
+            const counter = document.getElementById('progress-counter');
+            if (counter) counter.textContent = `${done} из ${total} закрыто`;
+
+            const ratio = total > 0 ? done / total : 0;
+            const leafLeft = document.getElementById('leaf-left');
+            const leafRight = document.getElementById('leaf-right');
+            const leafBud = document.getElementById('leaf-bud');
+
+            if (leafLeft) leafLeft.style.transform = `scale(${0.75 + ratio * 0.35})`;
+            if (leafRight) leafRight.style.transform = `scale(${0.75 + ratio * 0.35})`;
+            if (leafBud) {
+                leafBud.style.transform = ratio >= 1 ? 'scale(1)' : 'scale(0)';
+                leafBud.style.opacity = ratio >= 1 ? '1' : '0';
+            }
+        }
+
+        function triggerRecoveryPause(habitTitle) {
+            const card = document.getElementById('recovery-pause-card');
+            if (!card) return;
+            card.classList.remove('hidden');
+            document.getElementById('recovery-source-label').textContent = `«${habitTitle}» закрыто • Пауза восстановления`;
+
+            if (state.recovery.intervalId) clearInterval(state.recovery.intervalId);
+            state.recovery.remaining = state.recovery.duration;
+            updateRecoveryTimerUI();
+
+            let tickCounter = 0;
+            state.recovery.intervalId = setInterval(() => {
+                state.recovery.remaining -= 1;
+                tickCounter += 1;
+
+                const phaseEl = document.getElementById('breath-phase-label');
+                const cycleSec = tickCounter % 10;
+                if (phaseEl) {
+                    if (cycleSec < 4) phaseEl.textContent = 'Вдох...';
+                    else if (cycleSec < 6) phaseEl.textContent = 'Пауза';
+                    else phaseEl.textContent = 'Выдох...';
+                }
+
+                if (state.recovery.remaining <= 0) {
+                    clearInterval(state.recovery.intervalId);
+                    state.recovery.intervalId = null;
+                    dismissRecovery();
+                    showToast('🍃', 'Пауза восстановления завершена — силы обновлены');
+                } else {
+                    updateRecoveryTimerUI();
+                }
+            }, 1000);
+        }
+
+        function updateRecoveryTimerUI() {
+            const mins = Math.floor(state.recovery.remaining / 60);
+            const secs = state.recovery.remaining % 60;
+            const el = document.getElementById('recovery-timer-text');
+            if (el) el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function setRecoveryDuration(seconds) {
+            zenAudio.playBambooClick(1.05);
+            state.recovery.duration = seconds;
+            state.recovery.remaining = seconds;
+            updateRecoveryTimerUI();
+
+            [60, 180].forEach(d => {
+                const btn = document.getElementById(`rec-dur-${d}`);
+                if (!btn) return;
+                if (d === seconds) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#4A6B53] text-[#FDFBF7] transition-colors cursor-pointer';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-[#5C6459] hover:text-[#2C332B] transition-colors cursor-pointer';
+                }
+            });
+        }
+
+        function finishRecoveryEarly() {
+            zenAudio.playBambooClick(1.1);
+            dismissRecovery();
+            showToast('🌿', 'Отлично! Можно мягко переходить к следующему шагу');
+        }
+
+        function dismissRecovery() {
+            if (state.recovery.intervalId) {
+                clearInterval(state.recovery.intervalId);
+                state.recovery.intervalId = null;
+            }
+            const card = document.getElementById('recovery-pause-card');
+            if (card) card.classList.add('hidden');
+        }
+
+        /**
+         * ============================================================================
+         * 3B. ТАЙМЕР ФОКУСА И ГЕНЕРАТОР ЗВУКОВ ПРИРОДЫ
+         * ============================================================================
+         */
+        function startFocusTimer(habitId) {
+            const habit = state.habits.find(h => h.id === habitId);
+            if (!habit) return;
+
+            if (state.focusTimer.intervalId) clearInterval(state.focusTimer.intervalId);
+
+            const mins = habit.useMicro ? habit.microMinutes : habit.fullMinutes;
+            state.focusTimer = {
+                habitId: habit.id,
+                totalSeconds: mins * 60,
+                remainingSeconds: mins * 60,
+                isRunning: true,
+                speed: 1,
+                intervalId: null
+            };
+
+            document.getElementById('focus-timer-emoji').textContent = habit.icon;
+            document.getElementById('focus-timer-title').textContent = habit.title;
+            document.getElementById('focus-timer-mode-badge').textContent = habit.useMicro ? 'Микро-сессия (+10 XP бонус)' : 'Полная сессия (+10 XP бонус)';
+            document.getElementById('timer-speed-btn').textContent = '1x';
+            document.getElementById('timer-pause-btn').textContent = 'Пауза';
+            document.getElementById('focus-timer-banner').classList.remove('hidden');
+
+            updateAmbientButtonsUI();
+            if (state.ambientSound !== 'none') {
+                zenAudio.startAmbient(state.ambientSound);
+            } else {
+                zenAudio.playBambooClick(1.15);
+            }
+
+            updateFocusTimerDisplay();
+            runFocusTimerInterval();
+        }
+
+        function runFocusTimerInterval() {
+            if (state.focusTimer.intervalId) clearInterval(state.focusTimer.intervalId);
+            const delay = state.focusTimer.speed === 30 ? 35 : 1000;
+
+            state.focusTimer.intervalId = setInterval(() => {
+                if (!state.focusTimer.isRunning) return;
+                state.focusTimer.remainingSeconds -= 1;
+
+                if (state.focusTimer.remainingSeconds <= 0) {
+                    const completedHabitId = state.focusTimer.habitId;
+                    cancelFocusTimer(true);
+                    toggleHabitComplete(completedHabitId, null, true);
+                } else {
+                    updateFocusTimerDisplay();
+                }
+            }, delay);
+        }
+
+        function updateFocusTimerDisplay() {
+            const rem = Math.max(0, state.focusTimer.remainingSeconds);
+            const total = Math.max(1, state.focusTimer.totalSeconds);
+            const mins = Math.floor(rem / 60);
+            const secs = rem % 60;
+
+            document.getElementById('focus-timer-display').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            const ring = document.getElementById('focus-timer-ring');
+            if (ring) {
+                const circumference = 144.51;
+                const offset = circumference * (1 - rem / total);
+                ring.style.strokeDashoffset = offset;
+            }
+        }
+
+        function togglePauseFocusTimer() {
+            if (!state.focusTimer.habitId) return;
+            state.focusTimer.isRunning = !state.focusTimer.isRunning;
+            const btn = document.getElementById('timer-pause-btn');
+            if (state.focusTimer.isRunning) {
+                btn.textContent = 'Пауза';
+                zenAudio.playBambooClick(1.1);
+            } else {
+                btn.textContent = 'Продолжить';
+                zenAudio.playBambooClick(0.9);
+            }
+        }
+
+        function toggleTimerSpeed() {
+            if (!state.focusTimer.habitId) return;
+            state.focusTimer.speed = state.focusTimer.speed === 1 ? 30 : 1;
+            document.getElementById('timer-speed-btn').textContent = `${state.focusTimer.speed}x`;
+            zenAudio.playBambooClick(1.2);
+            runFocusTimerInterval();
+        }
+
+        function cancelFocusTimer(completed = false) {
+            if (state.focusTimer.intervalId) {
+                clearInterval(state.focusTimer.intervalId);
+            }
+            state.focusTimer = {
+                habitId: null,
+                totalSeconds: 0,
+                remainingSeconds: 0,
+                isRunning: false,
+                speed: 1,
+                intervalId: null
+            };
+            document.getElementById('focus-timer-banner').classList.add('hidden');
+            if (!completed) zenAudio.playBambooClick(0.85);
+        }
+
+        function setAmbientSound(soundKey) {
+            if (soundKey !== 'none' && !zenAudio.enabled) {
+                zenAudio.enabled = true;
+                document.getElementById('sound-icon').textContent = '🔔';
+                document.getElementById('sound-label').textContent = 'Звук вкл';
+            }
+
+            state.ambientSound = soundKey;
+            updateAmbientButtonsUI();
+            saveStateToStorage();
+
+            if (soundKey === 'none') {
+                zenAudio.stopAmbient();
+                zenAudio.playBambooClick(0.9);
+            } else {
+                zenAudio.startAmbient(soundKey);
+            }
+        }
+
+        function toggleWeekendFreeze() {
+            state.isFreezeToday = !state.isFreezeToday;
+            const btn = document.getElementById('freeze-btn');
+            const btnText = document.getElementById('freeze-btn-text');
+
+            if (state.isFreezeToday) {
+                zenAudio.playFreezeChord();
+                btn.className = 'spring-btn inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border border-[#8FA8B2] bg-[#E5EEF1] text-[#385561] text-xs font-semibold cursor-pointer';
+                btnText.textContent = 'День тишины активен';
+                showToast('🍵', 'Сегодня день тишины: серия под защитой без штрафов');
+            } else {
+                zenAudio.playBambooClick(0.95);
+                btn.className = 'spring-btn inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border border-[#A49884]/35 bg-[#FDFBF7] hover:bg-[#EFECE3] text-[#4A5348] text-xs font-semibold cursor-pointer';
+                btnText.textContent = 'День тишины (заморозка)';
+                showToast('🌿', 'Обычный режим дня возвращён');
+            }
+
+            updateTodayHeatmap();
+            renderWeekGrid();
+            saveStateToStorage();
+        }
+
+        function updateTodayHeatmap() {
+            const todayItem = state.weekHistory.find(d => d.isToday);
+            if (!todayItem) return;
+
+            if (state.isFreezeToday) {
+                todayItem.status = 'freeze';
+                todayItem.label = 'Тишина';
+                return;
+            }
+
+            const completedHabits = state.habits.filter(h => h.completedMode !== null);
+            if (completedHabits.length === 0) {
+                todayItem.status = 'pending';
+                todayItem.label = 'Сегодня';
+            } else {
+                const hasFull = completedHabits.some(h => h.completedMode === 'full');
+                todayItem.status = hasFull ? 'full' : 'micro';
+                todayItem.label = hasFull ? '100%' : 'Минимум';
+            }
+        }
+
+        function renderWeekGrid() {
+            const grid = document.getElementById('week-grid');
+            grid.innerHTML = '';
+
+            state.weekHistory.forEach(item => {
+                let circleClass = 'bg-[#EFECE3] text-[#7A8277] border-[#A49884]/25';
+                let icon = '·';
+
+                if (item.status === 'full') {
+                    circleClass = 'bg-[#4A6B53] text-[#FDFBF7] border-[#4A6B53] shadow-xs';
+                    icon = '🌿';
+                } else if (item.status === 'micro') {
+                    circleClass = 'bg-[#C87D55] text-[#FDFBF7] border-[#C87D55] shadow-xs';
+                    icon = '🍂';
+                } else if (item.status === 'freeze') {
+                    circleClass = 'bg-[#8FA8B2] text-[#FDFBF7] border-[#8FA8B2] shadow-xs';
+                    icon = '🍵';
+                }
+
+                const todayRing = item.isToday ? 'ring-2 ring-offset-2 ring-offset-[#F6F3EC] ring-[#4A6B53]/50' : '';
+
+                const cell = document.createElement('div');
+                cell.className = 'flex flex-col items-center gap-1.5';
+                cell.innerHTML = `
+                    <span class="text-xs font-semibold ${item.isToday ? 'text-[#2C332B]' : 'text-[#687065]'}">${item.day}</span>
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl border flex items-center justify-center text-sm transition-all duration-500 ${circleClass} ${todayRing}">
+                        ${icon}
+                    </div>
+                    <span class="text-[10px] font-medium text-[#7A8277]">${item.label}</span>
+                `;
+                grid.appendChild(cell);
+            });
+        }
+
+        function updateAmbientButtonsUI() {
+            const names = {
+                none: 'Тишина',
+                piano: '🎹 Эмбиент-пианино',
+                bowl: '🎶 Тибетская чаша',
+                rain: '🌧️ Тихий дождь',
+                ocean: '🌊 Морской прибой',
+                fire: '🔥 Треск костра',
+                wind: '🍃 Ветер в бамбуке',
+                night: '🌙 Ночной лес'
+            };
+
+            const nowPlayingEl = document.getElementById('ambient-now-playing');
+            const headerLabelEl = document.getElementById('ambient-header-label');
+            const isPlaying = state.ambientSound !== 'none' && zenAudio.enabled;
+
+            if (nowPlayingEl) {
+                nowPlayingEl.textContent = isPlaying ? `Играет: ${names[state.ambientSound]}` : 'Сейчас: Тишина';
+                nowPlayingEl.className = isPlaying
+                    ? 'text-xs font-semibold px-3 py-1 rounded-full bg-[#E5EFE7] text-[#2E4A36] border border-[#4A6B53]/25'
+                    : 'text-xs font-semibold px-3 py-1 rounded-full bg-[#EFECE3] text-[#5C6459]';
+            }
+
+            if (headerLabelEl) {
+                headerLabelEl.textContent = isPlaying ? names[state.ambientSound] : 'Мелодии';
+            }
+
+            ['none', 'rain', 'wind', 'ocean', 'fire', 'bowl', 'piano', 'night'].forEach(key => {
+                const btn = document.getElementById(`ambient-btn-${key}`);
+                if (!btn) return;
+                if (state.ambientSound === key) {
+                    btn.className = 'spring-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#4A6B53] text-[#FDFBF7] shadow-xs cursor-pointer';
+                } else {
+                    btn.className = 'spring-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white/85 hover:bg-[#E5EFE7] text-[#4A5348] border border-[#A49884]/30 cursor-pointer';
+                }
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 3C. СОВМЕСТНЫЙ ЧЕЛЛЕНДЖ «ОБЩИЙ ЛЕС»
+         * ============================================================================
+         */
+        function renderSharedForest() {
+            const fc = state.forestChallenge;
+            if (!fc) return;
+
+            const totalPoints = fc.members.reduce((sum, m) => sum + m.points, 0);
+            const pct = Math.min(100, Math.round((totalPoints / fc.goalPoints) * 100));
+
+            const badge = document.getElementById('forest-tab-badge');
+            if (badge) badge.textContent = `${pct}%`;
+
+            const pointsBadge = document.getElementById('forest-points-badge');
+            if (pointsBadge) pointsBadge.textContent = `${totalPoints} / ${fc.goalPoints} капель росы`;
+
+            const bar = document.getElementById('forest-progress-bar');
+            if (bar) bar.style.width = `${Math.max(6, pct)}%`;
+
+            const pctLabel = document.getElementById('forest-percent-label');
+            if (pctLabel) pctLabel.textContent = `${pct}%`;
+
+            const stageTitle = document.getElementById('forest-stage-title');
+            if (stageTitle) {
+                if (pct < 30) stageTitle.textContent = '🌱 Стадия 1: Первые ростки на поляне';
+                else if (pct < 60) stageTitle.textContent = '🌿 Стадия 2: Окрепший подлесок';
+                else if (pct < 95) stageTitle.textContent = '🌲 Стадия 3: Молодая кедровая роща';
+                else stageTitle.textContent = '🌸 Стадия 4: Цветущий заповедный лес!';
+            }
+
+            const thresholds = [10, 30, 50, 75, 95];
+            thresholds.forEach((th, idx) => {
+                const treeEl = document.getElementById(`forest-tree-${idx + 1}`);
+                if (!treeEl) return;
+                const unlocked = pct >= th;
+                treeEl.style.transform = unlocked ? 'scale(1)' : 'scale(0.32)';
+                treeEl.style.opacity = unlocked ? '1' : '0.28';
+            });
+
+            const membersEl = document.getElementById('forest-members-list');
+            if (membersEl) {
+                membersEl.innerHTML = fc.members.map(m => {
+                    const share = totalPoints > 0 ? Math.round((m.points / totalPoints) * 100) : 0;
+                    const cardStyle = m.isUser
+                        ? 'bg-[#E8EFE9]/90 border-[#4A6B53]/45'
+                        : 'bg-[#FAF7F0]/80 border-[#A49884]/25';
+                    return `
+                        <div class="p-3.5 rounded-2xl border ${cardStyle} flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-10 h-10 rounded-2xl bg-white/85 border border-[#A49884]/25 flex items-center justify-center text-xl shrink-0">
+                                    ${m.avatar}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-sm text-[#2C332B] truncate">${escapeHTML(m.name)}</div>
+                                    <div class="text-[11px] text-[#687065] truncate">${escapeHTML(m.modeLabel)}</div>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="font-serif font-bold text-lg text-[#2C332B] leading-none tabular-nums">${m.points} 💧</div>
+                                <div class="text-[10px] text-[#4A6B53] font-semibold mt-1">${share}% вклада</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function copyForestInviteLink() {
+            const inviteText = 'Присоединяйся к нашей роще в StepFlow! Код приглашения: ZEN-FOREST-7';
+            const tempInput = document.createElement('input');
+            tempInput.value = inviteText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+            } catch (e) {}
+            document.body.removeChild(tempInput);
+
+            zenAudio.playKalimbaChime('micro');
+            showToast('🔗', 'Приглашение в «Общий лес» скопировано в буфер обмена');
+        }
+
+        /**
+         * ============================================================================
+         * 3D. ЛИГА РИТМА: РЕЙТИНГ УЧАСТНИКОВ, ПОДДЕРЖКА И ЖИВАЯ АКТИВНОСТЬ
+         * ============================================================================
+         */
+        function renderLeaderboard() {
+            const list = document.getElementById('leaderboard-list');
+            if (!list) return;
+
+            const sorted = [...state.participants].sort((a, b) => b.xp - a.xp);
+            list.innerHTML = '';
+
+            sorted.forEach((person, index) => {
+                const place = index + 1;
+                const rankInfo = getRankInfo(person.xp).current;
+
+                let medal = `<span class="w-7 h-7 rounded-xl bg-[#EFECE3] text-[#4A5348] text-xs font-bold flex items-center justify-center">${place}</span>`;
+                if (place === 1) medal = '<span class="w-7 h-7 rounded-xl bg-[#F4E6C3] text-base flex items-center justify-center shadow-2xs">🥇</span>';
+                if (place === 2) medal = '<span class="w-7 h-7 rounded-xl bg-[#E8ECEE] text-base flex items-center justify-center shadow-2xs">🥈</span>';
+                if (place === 3) medal = '<span class="w-7 h-7 rounded-xl bg-[#F2DFD2] text-base flex items-center justify-center shadow-2xs">🥉</span>';
+
+                const rowHighlight = person.isUser
+                    ? 'bg-[#E8EFE9]/90 border-[#4A6B53]/45 shadow-sm'
+                    : 'bg-[#FDFBF7]/75 border-[#A49884]/25';
+
+                let statusBadgeClass = 'bg-[#EFECE3] text-[#5C6459]';
+                if (person.statusKey === 'focus') statusBadgeClass = 'bg-[#DCE8DE] text-[#2E4A36]';
+                else if (person.statusKey === 'micro') statusBadgeClass = 'bg-[#F7E6D8] text-[#8C4D2B]';
+                else if (person.statusKey === 'pause') statusBadgeClass = 'bg-[#E4ECF0] text-[#385561]';
+
+                const row = document.createElement('div');
+                row.className = `rounded-2xl p-3.5 sm:p-4 border transition-all duration-500 flex items-center justify-between gap-3 ${rowHighlight}`;
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        ${medal}
+                        <div class="w-10 h-10 rounded-2xl bg-white/85 border border-[#A49884]/25 flex items-center justify-center text-xl shrink-0">
+                            ${person.avatar}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-semibold text-sm sm:text-base text-[#2C332B] truncate">
+                                    ${escapeHTML(person.name)}
+                                </span>
+                                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/80 border border-[#A49884]/20 text-[#4A5348]">
+                                    ${rankInfo.icon} ${rankInfo.title}
+                                </span>
+                            </div>
+                            <div class="mt-1 flex flex-wrap items-center gap-2">
+                                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full ${statusBadgeClass}">
+                                    ${escapeHTML(person.statusText)}
+                                </span>
+                                <span class="text-[11px] text-[#687065] font-medium">
+                                    🔥 ${person.streak} дн.
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                        <div class="text-right">
+                            <div class="font-serif font-bold text-base sm:text-lg text-[#2C332B] leading-none tabular-nums">
+                                ${person.xp}
+                            </div>
+                            <div class="text-[10px] font-semibold text-[#7A8277] uppercase mt-0.5">XP</div>
+                        </div>
+
+                        ${person.isUser
+                            ? `<span class="px-2.5 py-1.5 rounded-xl bg-white/80 border border-[#4A6B53]/25 text-xs font-semibold text-[#3D5E46]">✨ ${person.cheers}</span>`
+                            : `<button type="button" onclick="sendCheerToParticipant('${person.id}', event)"
+                                class="spring-btn px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1 cursor-pointer ${person.cheeredByMe
+                                    ? 'bg-[#F7E6D8] border-[#C87D55]/45 text-[#9E5632]'
+                                    : 'bg-white/85 hover:bg-[#E8EFE9] border-[#A49884]/30 text-[#3D5E46]'}">
+                                <span>✨</span>
+                                <span>${person.cheers}</span>
+                               </button>`
+                        }
+                    </div>
+                `;
+
+                list.appendChild(row);
+            });
+        }
+
+        function sendCheerToParticipant(participantId, event) {
+            const person = state.participants.find(p => p.id === participantId);
+            if (!person || person.isUser) return;
+
+            if (!person.cheeredByMe) {
+                person.cheeredByMe = true;
+                person.cheers += 1;
+                zenAudio.playKalimbaChime('micro');
+                if (event && event.currentTarget) {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    spawnPetalBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 'micro');
+                }
+                showToast('✨', `Вы отправили лучик поддержки участнику ${person.name}`);
+            } else {
+                person.cheeredByMe = false;
+                person.cheers = Math.max(0, person.cheers - 1);
+                zenAudio.playBambooClick(0.85);
+            }
+
+            renderLeaderboard();
+            saveStateToStorage();
+        }
+
+        function simulateCommunityTick(manual = false) {
+            const bots = state.participants.filter(p => !p.isUser);
+            const randomBot = bots[Math.floor(Math.random() * bots.length)];
+            if (!randomBot) return;
+
+            const gain = Math.random() > 0.4 ? 15 : 30;
+            randomBot.xp += gain;
+
+            const statuses = [
+                { key: 'focus', text: '⏱ В фокусе (12 мин)' },
+                { key: 'rhythm', text: '🌿 Закрыл цель на 100%' },
+                { key: 'micro', text: '🍂 Сделал 2-мин микро-шаг' },
+                { key: 'pause', text: '✨ На паузе дыхания' }
+            ];
+            const st = statuses[Math.floor(Math.random() * statuses.length)];
+            randomBot.statusKey = st.key;
+            randomBot.statusText = st.text;
+
+            const forestFriend = state.forestChallenge.members.find(m => m.id === randomBot.id);
+            if (forestFriend) {
+                forestFriend.points += gain;
+                forestFriend.modeLabel = gain >= 30 ? '🌿 Полный поток' : '🍂 Микро-шаг';
+                renderSharedForest();
+            }
+
+            updateRankUI();
+            if (state.activeTab === 'league') {
+                renderLeaderboard();
+            }
+            saveStateToStorage();
+
+            if (manual) {
+                zenAudio.playBambooClick(1.1);
+                showToast('🌿', `${randomBot.name} только что заработал(а) +${gain} XP!`);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 4. МОДАЛЬНОЕ ОКНО, УВЕДОМЛЕНИЯ И ИНИЦИАЛИЗАЦИЯ
+         * ============================================================================
+         */
+        function openModal() {
+            zenAudio.playBambooClick(1.1);
+            const modal = document.getElementById('habit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('input-title').focus();
+        }
+
+        function closeModal() {
+            zenAudio.playBambooClick(0.9);
+            const modal = document.getElementById('habit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function selectEmoji(btn, emoji) {
+            zenAudio.playBambooClick(1.05);
+            document.getElementById('selected-emoji').value = emoji;
+            document.querySelectorAll('.emoji-opt').forEach(el => {
+                el.className = 'emoji-opt w-10 h-10 rounded-2xl bg-[#F6F3EC] border border-[#A49884]/30 text-lg cursor-pointer';
+            });
+            btn.className = 'emoji-opt w-10 h-10 rounded-2xl bg-[#E8EFE9] border-2 border-[#4A6B53] text-lg cursor-pointer';
+        }
+
+        function addNewHabit(event) {
+            event.preventDefault();
+            const title = document.getElementById('input-title').value.trim();
+            const fullGoal = document.getElementById('input-full').value.trim();
+            const microGoal = document.getElementById('input-micro').value.trim();
+            const fullMinutes = parseInt(document.getElementById('input-full-mins').value, 10) || 20;
+            const microMinutes = parseInt(document.getElementById('input-micro-mins').value, 10) || 2;
+            const icon = document.getElementById('selected-emoji').value;
+
+            if (!title || !fullGoal || !microGoal) return;
+
+            state.habits.push({
+                id: Date.now(),
+                icon,
+                title,
+                fullGoal,
+                microGoal,
+                fullMinutes,
+                microMinutes,
+                streak: 1,
+                useMicro: state.energyLevel === 'low',
+                completedMode: null
+            });
+
+            document.getElementById('input-title').value = '';
+            document.getElementById('input-full').value = '';
+            document.getElementById('input-micro').value = '';
+
+            zenAudio.playKalimbaChime('micro');
+            closeModal();
+            renderAllHabits();
+            saveStateToStorage();
+            showToast('🌱', `Привычка «${title}» посажена`);
+        }
+
+        let toastTimeout = null;
+        function showToast(icon, text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-text').textContent = text;
+
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3400);
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        const now = new Date();
+        document.getElementById('today-date').textContent = now.toLocaleDateString('ru-RU', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'long'
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadStateFromStorage();
+            document.body.setAttribute('data-energy', state.energyLevel);
+            if (!zenAudio.enabled) {
+                document.getElementById('sound-icon').textContent = '🔕';
+                document.getElementById('sound-label').textContent = 'Без звука';
+            }
+            updateAmbientButtonsUI();
+            updateEnergyUI();
+            updateRankUI();
+            renderAllHabits();
+            renderWeekGrid();
+            renderSharedForest();
+            renderLeaderboard();
+            animateCanvas();
+
+            setInterval(() => {
+                simulateCommunityTick(false);
+            }, 28000);
+        });
+
+        /**
+         * ============================================================================
+         * 5. ЖИВОЙ ФОН ПРИРОДЫ И ОРГАНИЧЕСКИЕ ЛЕПЕСТКИ (CANVAS)
+         * ============================================================================
+         */
+        const canvas = document.getElementById('nature-canvas');
+        const ctx = canvas.getContext('2d');
+        let petals = [];
+        let motes = [];
+
+        function resizeCanvas() {
+            if (!canvas) return;
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        for (let i = 0; i < 24; i++) {
+            motes.push({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                r: 1.5 + Math.random() * 2.5,
+                vx: (Math.random() - 0.5) * 0.25,
+                vy: -0.1 - Math.random() * 0.25,
+                alpha: 0.2 + Math.random() * 0.35
+            });
+        }
+
+        function spawnPetalBurst(x, y, mode = 'full') {
+            const colors = mode === 'full'
+                ? ['#4A6B53', '#6E9B7A', '#A8C69F', '#E2C98F']
+                : ['#C87D55', '#DFA07A', '#E8C59B', '#8FA8B2'];
+
+            for (let i = 0; i < 16; i++) {
+                const angle = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.4;
+                const speed = 1.6 + Math.random() * 3.4;
+                petals.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.2,
+                    size: 4 + Math.random() * 4,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.14,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 1.0
+                });
+            }
+        }
+
+        function animateCanvas() {
+            if (!ctx || !canvas) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            motes.forEach(m => {
+                m.x += m.vx;
+                m.y += m.vy;
+                if (m.y < -10) m.y = canvas.height + 10;
+                if (m.x < -10) m.x = canvas.width + 10;
+                if (m.x > canvas.width + 10) m.x = -10;
+
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                ctx.fillStyle = state.energyLevel === 'low'
+                    ? `rgba(200, 125, 85, ${m.alpha * 0.55})`
+                    : `rgba(74, 107, 83, ${m.alpha * 0.5})`;
+                ctx.fill();
+            });
+
+            petals = petals.filter(p => p.life > 0.02);
+            petals.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.06;
+                p.vx *= 0.98;
+                p.rot += p.vRot;
+                p.life -= 0.018;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            requestAnimationFrame(animateCanvas);
+        }
+    </script>
+</body>
+</html>
